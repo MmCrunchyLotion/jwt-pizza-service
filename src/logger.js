@@ -28,6 +28,8 @@ class Logger {
       this.log(this.statusToLogLevel(res.statusCode), "http", {
         authorized: !!req.headers.authorization,
         user: req.user?.id,
+        ip: req.ip,
+        userAgent: req.headers["user-agent"],
         method: req.method,
         path: req.originalUrl,
         statusCode: res.statusCode,
