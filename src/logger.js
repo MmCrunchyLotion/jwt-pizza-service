@@ -17,6 +17,13 @@ class Logger {
 
   // ---------- Express middleware: HTTP requests ----------
   httpLogger = (req, res, next) => {
+    if (
+      req.headers["user-agent"]?.startsWith("ELB-HealthChecker") &&
+      req.originalUrl === "/api/docs"
+    ) {
+      return next();
+    }
+
     const originalSend = res.send;
     let responseBody;
     res.send = function (body) {
