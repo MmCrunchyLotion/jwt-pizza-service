@@ -129,11 +129,6 @@ orderRouter.post(
   "/",
   authRouter.authenticateToken,
   asyncHandler(async (req, res) => {
-    if (enableChaos && Math.random() < 0.5) {
-      metrics.pizzaPurchase(false, null, 0, req.body?.items?.length ?? 1);
-      throw new StatusCodeError("Chaos monkey", 500);
-    }
-
     const orderReq = req.body;
     const order = await DB.addDinerOrder(req.user, orderReq);
     const factoryReq = {
@@ -146,6 +141,9 @@ orderRouter.post(
     let r;
     let j;
     try {
+      if (enableChaos && Math.random() < 0.5) {
+        throw new StatusCodeError("Chaos monkey", 500);
+      }
       r = await fetch(`${config.factory.url}/api/order`, {
         method: "POST",
         headers: {
