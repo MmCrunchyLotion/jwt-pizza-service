@@ -25,6 +25,8 @@ class Metrics {
 
   // ---------- Express middleware: every HTTP request ----------
   requestTracker = (req, res, next) => {
+    if (req.headers["user-agent"]?.startsWith("ELB-HealthChecker"))
+      return next();
     const start = performance.now();
     const isAuth = AUTH_PATH.test(req.originalUrl.split("?")[0]);
     const isLoginOrRegister =
@@ -88,8 +90,10 @@ class Metrics {
   // ---------- Pizza purchases ----------
   // Call once per order after the factory answers (or fails to).
   pizzaPurchase(success, latencyMs, revenue, pizzas = 1) {
-    this.pizzaLatency.total += latencyMs;
-    this.pizzaLatency.count += 1;
+    if (latencyMs != null) {
+      this.pizzaLatency.total += latencyMs;
+      this.pizzaLatency.count += 1;
+    }
     if (success) {
       this.pizzas.sold += pizzas;
       this.pizzas.revenue = Number((this.pizzas.revenue + revenue).toFixed(8));
@@ -112,6 +116,8 @@ class Metrics {
 
   // ---------- Building and sending the OTLP payload ----------
   buildPayload(now = Date.now()) {
+    const os = require("os");
+    const INSTANCE_ID = `${os.hostname()}-${process.pid}`;
     const time = toNano(now);
     const source = config.metrics?.source ?? "jwt-pizza-service";
     const attributes = (extra = []) => [attr("source", source), ...extra];
@@ -178,7 +184,12 @@ class Metrics {
     return {
       resourceMetrics: [
         {
-          resource: { attributes: [attr("service.name", source)] },
+          resource: {
+            attributes: [
+              attr("service.name", source),
+              attr("service.instance.id", INSTANCE_ID),
+            ],
+          },
           scopeMetrics: [{ scope: { name: "jwt-pizza-service" }, metrics }],
         },
       ],

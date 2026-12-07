@@ -5,3 +5,5 @@ config.js
 coverage
 dist
 grafanaConfig.json
+getAWSConfig.sh
+AWSConfig.json

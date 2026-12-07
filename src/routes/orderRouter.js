@@ -130,6 +130,7 @@ orderRouter.post(
   authRouter.authenticateToken,
   asyncHandler(async (req, res) => {
     if (enableChaos && Math.random() < 0.5) {
+      metrics.pizzaPurchase(false, null, 0, req.body?.items?.length ?? 1);
       throw new StatusCodeError("Chaos monkey", 500);
     }
 
